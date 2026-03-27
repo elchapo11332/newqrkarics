@@ -40,6 +40,12 @@ The Vite config proxies `/api` requests to the backend at `localhost:3000`.
 - `BASE_PATH` — Vite base path (/ for dev)
 - `ADMIN_PASSWORD` — Admin panel password (defaults to "admin1234")
 
+## Branding
+
+- Custom logo image (`artifacts/sui-dex/public/logo.jpg`) used in the navbar brand icon and New Pairs page
+- The navbar brand logo is injected via a MutationObserver script in `index.html` that replaces the default CoinGecko SUI coin icon
+- The New Pairs page brand icon uses the logo directly in the inline HTML/JS in `index.html`
+
 ## Key Features
 
 - Real-time SUI token pair data from RaidenX and GeckoTerminal APIs
