@@ -1475,5 +1475,186 @@
       }).observe(document.body, { childList: true, subtree: true });
     })();
     </script>
+    <script>
+    (function () {
+      'use strict';
+
+      var SUI_TYPE = '0x2::sui::SUI';
+      var X_URL    = 'https://x.com/suidexscreener';
+      var TG_URL   = 'https://t.me/suidexscreenerchat';
+
+      // ── Styles (once) ─────────────────────────────────────
+      if (!document.getElementById('sui-mnav-css')) {
+        var st = document.createElement('style');
+        st.id = 'sui-mnav-css';
+        st.textContent =
+          '#sui-mnav-bar{display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;}' +
+          '#sui-mnav-bar .sn-soc{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:6px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);color:hsl(var(--muted-foreground));text-decoration:none;transition:background .2s,color .2s;}' +
+          '#sui-mnav-bar .sn-soc:hover{background:rgba(255,255,255,0.12);color:hsl(var(--foreground));}' +
+          '#sui-mnav-bar .sn-buy{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:7px;background:linear-gradient(90deg,#09b0ad,#06a09e);color:#fff;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;box-shadow:0 2px 10px rgba(9,176,173,.25);transition:opacity .2s;}' +
+          '#sui-mnav-bar .sn-buy:hover{opacity:.85;}' +
+          '#sui-mnav-bar .sn-ham{display:none;width:34px;height:34px;border-radius:6px;align-items:center;justify-content:center;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);color:hsl(var(--foreground));cursor:pointer;padding:0;flex-shrink:0;}' +
+          '#sui-drawer{display:none;position:fixed;inset:0;z-index:9900;background:rgba(0,0,0,.6);}' +
+          '#sui-drawer.sui-open{display:block;}' +
+          '#sui-panel{position:absolute;top:0;right:0;width:275px;bottom:0;background:hsl(var(--card));border-left:1px solid hsl(var(--border)/.5);display:flex;flex-direction:column;overflow:auto;}' +
+          '#sui-panel-hdr{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid hsl(var(--border)/.3);flex-shrink:0;}' +
+          '#sui-pcls{margin-left:auto;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:hsl(var(--muted-foreground));cursor:pointer;padding:0;font-size:15px;}' +
+          '#sui-panel-nav{display:flex;flex-direction:column;gap:2px;padding:8px;border-bottom:1px solid hsl(var(--border)/.3);}' +
+          '.sn-pnav{display:flex;align-items:center;gap:10px;padding:10px;border-radius:7px;font-size:14px;font-weight:500;color:hsl(var(--foreground)/.8);text-decoration:none;cursor:pointer;background:none;border:none;width:100%;text-align:left;transition:background .15s;}' +
+          '.sn-pnav:hover{background:hsl(var(--muted)/.4);color:hsl(var(--foreground));}' +
+          '#sui-panel-socials{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-bottom:1px solid hsl(var(--border)/.3);}' +
+          '.sn-psoc{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;font-size:14px;font-weight:500;color:hsl(var(--foreground)/.8);text-decoration:none;border:1px solid hsl(var(--border)/.4);transition:background .15s;}' +
+          '.sn-psoc:hover{background:hsl(var(--muted)/.3);}' +
+          '#sui-panel-buy{padding:14px 16px;}' +
+          '.sn-pbuy{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:9px;background:linear-gradient(90deg,#09b0ad,#06a09e);color:#fff;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 2px 14px rgba(9,176,173,.3);transition:opacity .2s;}' +
+          '.sn-pbuy:hover{opacity:.85;}' +
+          '@media(max-width:639px){' +
+            '#sui-mnav-bar .sn-desk{display:none!important;}' +
+            '#sui-mnav-bar .sn-ham{display:flex!important;}' +
+          '}';
+        document.head.appendChild(st);
+      }
+
+      // ── Mobile drawer (persistent in body) ─────────────────
+      function ensureDrawer() {
+        if (document.getElementById('sui-drawer')) return;
+        var d = document.createElement('div');
+        d.id = 'sui-drawer';
+        d.innerHTML =
+          '<div id="sui-panel">' +
+            '<div id="sui-panel-hdr">' +
+              '<div style="width:26px;height:26px;border-radius:7px;overflow:hidden;flex-shrink:0;">' +
+                '<img src="/logo.jpg" style="width:100%;height:100%;object-fit:cover;display:block;" />' +
+              '</div>' +
+              '<div>' +
+                '<div style="font-size:13px;font-weight:800;letter-spacing:.04em;">SUI DEX</div>' +
+                '<div style="font-size:9px;font-weight:600;letter-spacing:.12em;color:hsl(var(--muted-foreground));text-transform:uppercase;">SCREENER</div>' +
+              '</div>' +
+              '<button id="sui-pcls">✕</button>' +
+            '</div>' +
+            '<div id="sui-panel-nav">' +
+              '<a class="sn-pnav" href="/" id="sui-pnav-home">' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>' +
+                'Home' +
+              '</a>' +
+              '<button class="sn-pnav" id="sui-pnav-np">' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+                'New Pairs' +
+              '</button>' +
+            '</div>' +
+            '<div id="sui-panel-socials">' +
+              '<a class="sn-psoc" href="' + X_URL + '" target="_blank" rel="noopener">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.843L1.25 2.25H8.08l4.262 5.633 5.902-5.633Zm-1.161 17.52h1.833L7.084 4.126H5.117Z"/></svg>' +
+                'Follow on X' +
+              '</a>' +
+              '<a class="sn-psoc" href="' + TG_URL + '" target="_blank" rel="noopener">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8-1.68 7.92c-.12.56-.48.7-.96.44l-2.68-1.98-1.28 1.24c-.14.14-.26.26-.54.26l.2-2.78 5.02-4.54c.22-.2-.04-.3-.34-.12L7.98 14.9l-2.64-.82c-.56-.18-.58-.56.14-.82l10.3-3.98c.48-.16.9.12.86.8z"/></svg>' +
+                'Join Telegram' +
+              '</a>' +
+            '</div>' +
+            '<div id="sui-panel-buy" style="padding:14px 16px;display:none;">' +
+              '<a class="sn-pbuy" id="sui-pbuy-link" href="#" target="_blank" rel="noopener">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' +
+                '<span id="sui-pbuy-label">Buy Token</span>' +
+              '</a>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(d);
+
+        function closeDrawer() { d.classList.remove('sui-open'); }
+        d.addEventListener('click', function (e) { if (e.target === d) closeDrawer(); });
+        document.getElementById('sui-pcls').addEventListener('click', closeDrawer);
+        document.getElementById('sui-pnav-home').addEventListener('click', closeDrawer);
+        document.getElementById('sui-pnav-np').addEventListener('click', function () {
+          closeDrawer();
+          setTimeout(function () {
+            var btn = document.querySelector('.new-pairs-nav-link');
+            if (btn) btn.click();
+          }, 80);
+        });
+      }
+
+      // ── Dynamic buy button: updates on each route change ──
+      var lastFetchedPair = null;
+      function updateBuyButtons() {
+        var path = window.location.pathname;
+        var m = path.match(/\/pair\/([^/?#]+)/i) || path.match(/\/tokens?\/([^/?#]+)/i);
+        var pairAddr = m ? m[1] : null;
+
+        var desktopBtn = document.querySelector('#sui-mnav-bar .sn-buy');
+        var drawerWrap = document.getElementById('sui-panel-buy');
+        var drawerLink = document.getElementById('sui-pbuy-link');
+        var drawerLabel = document.getElementById('sui-pbuy-label');
+
+        if (!pairAddr) {
+          if (desktopBtn) desktopBtn.style.display = 'none';
+          if (drawerWrap) drawerWrap.style.display = 'none';
+          lastFetchedPair = null;
+          return;
+        }
+        if (pairAddr === lastFetchedPair) return;
+        lastFetchedPair = pairAddr;
+
+        fetch('/api/tokens/' + pairAddr)
+          .then(function (r) { return r.json(); })
+          .then(function (token) {
+            var baseAddr = token && token.baseToken && token.baseToken.address;
+            var sym = token && token.baseToken && token.baseToken.symbol || 'Token';
+            if (!baseAddr) return;
+            var url = 'https://app.cetus.zone/swap/' + SUI_TYPE + '/' + baseAddr;
+            var label = 'Buy ' + sym;
+            if (desktopBtn) {
+              desktopBtn.href = url;
+              var span = desktopBtn.querySelector('span') || desktopBtn.lastChild;
+              if (span) span.textContent = label; else desktopBtn.appendChild(document.createTextNode(label));
+              desktopBtn.style.display = '';
+            }
+            if (drawerLink) drawerLink.href = url;
+            if (drawerLabel) drawerLabel.textContent = label;
+            if (drawerWrap) drawerWrap.style.display = '';
+          })
+          .catch(function () {});
+      }
+
+      // ── Inject bar into header ─────────────────────────────
+      function injectNavBar() {
+        ensureDrawer();
+        var brandLink = document.querySelector('a[href="/"]');
+        if (!brandLink) return;
+        var header = brandLink.parentElement;
+        if (!header || header.querySelector('#sui-mnav-bar')) return;
+
+        var bar = document.createElement('div');
+        bar.id = 'sui-mnav-bar';
+        bar.innerHTML =
+          '<a href="' + X_URL + '" target="_blank" rel="noopener" class="sn-soc sn-desk" title="X / Twitter">' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.843L1.25 2.25H8.08l4.262 5.633 5.902-5.633Zm-1.161 17.52h1.833L7.084 4.126H5.117Z"/></svg>' +
+          '</a>' +
+          '<a href="' + TG_URL + '" target="_blank" rel="noopener" class="sn-soc sn-desk" title="Telegram">' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8-1.68 7.92c-.12.56-.48.7-.96.44l-2.68-1.98-1.28 1.24c-.14.14-.26.26-.54.26l.2-2.78 5.02-4.54c.22-.2-.04-.3-.34-.12L7.98 14.9l-2.64-.82c-.56-.18-.58-.56.14-.82l10.3-3.98c.48-.16.9.12.86.8z"/></svg>' +
+          '</a>' +
+          '<a href="#" target="_blank" rel="noopener" class="sn-buy sn-desk" style="display:none;">' +
+            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' +
+            '<span>Buy Token</span>' +
+          '</a>' +
+          '<button class="sn-ham" id="sui-open-drawer" title="Menu">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>' +
+          '</button>';
+        header.appendChild(bar);
+
+        document.getElementById('sui-open-drawer').addEventListener('click', function () {
+          document.getElementById('sui-drawer').classList.add('sui-open');
+        });
+
+        updateBuyButtons();
+      }
+
+      // Watch for route changes to update the buy button
+      window.addEventListener('popstate', function () { setTimeout(updateBuyButtons, 150); });
+
+      injectNavBar();
+      new MutationObserver(function () { injectNavBar(); updateBuyButtons(); }).observe(document.body, { childList: true, subtree: true });
+    })();
+    </script>
   </body>
 </html>
