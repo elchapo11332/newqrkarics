@@ -32473,21 +32473,27 @@ function formatRaidenPair(pair) {
   const stats = pair.stats || {};
   const volume = pair.volume || {};
   const tokenQuote = pair.tokenQuote || {};
+  const pairNameStr = pair.name || pair.pairName || "";
+  const pairNameParts = pairNameStr ? pairNameStr.split(/\s*\/\s*/).map((s) => s.trim()) : [];
+  const baseName = tokenBase.name || pair.tokenBaseName || pair.baseName || pairNameParts[0] || "";
+  const baseSymbol = tokenBase.symbol || pair.tokenBaseSymbol || pair.baseSymbol || pairNameParts[0] || baseName || "";
+  const quoteName = tokenQuote.name || pair.tokenQuoteName || pair.quoteName || pairNameParts[1] || "";
+  const quoteSymbol = tokenQuote.symbol || pair.tokenQuoteSymbol || pair.quoteSymbol || pairNameParts[1] || quoteName || "";
   return {
     pairAddress: pair.poolId || pair.pairId || "",
     raidenSlug: pair.slug || "",
     source: "raidenx",
     baseToken: {
       address: pair.tokenBaseAddress || tokenBase.address || "",
-      name: tokenBase.name || "Unknown",
-      symbol: tokenBase.symbol || "???",
+      name: baseName || baseSymbol || "Unknown",
+      symbol: baseSymbol || baseName || "???",
       logoUrl: adminMeta.logoUrl || tokenBase.logoImageUrl || null,
       socials
     },
     quoteToken: {
       address: pair.tokenQuoteAddress || tokenQuote.address || "",
-      name: tokenQuote.name || "Unknown",
-      symbol: tokenQuote.symbol || "???",
+      name: quoteName || quoteSymbol || "Unknown",
+      symbol: quoteSymbol || quoteName || "???",
       logoUrl: tokenQuote.logoImageUrl || null,
       socials: []
     },

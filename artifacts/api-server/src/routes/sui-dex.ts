@@ -110,21 +110,34 @@ function formatRaidenPair(pair: Record<string, unknown>): Pair {
   const stats = pair.stats as Record<string, Record<string, number>> || {};
   const volume = pair.volume as Record<string, string> || {};
   const tokenQuote = pair.tokenQuote as Record<string, unknown> || {};
+
+  // Parse pair name like "HIPPO/SUI" or "HIPPO / SUI" for additional fallback
+  const pairNameStr = (pair.name || pair.pairName || "") as string;
+  const pairNameParts = pairNameStr ? pairNameStr.split(/\s*\/\s*/).map((s: string) => s.trim()) : [];
+
+  // Base token name/symbol — check all possible field locations across different RaidenX endpoints
+  const baseName = (tokenBase.name || pair.tokenBaseName || pair.baseName || pairNameParts[0] || "") as string;
+  const baseSymbol = (tokenBase.symbol || pair.tokenBaseSymbol || pair.baseSymbol || pairNameParts[0] || baseName || "") as string;
+
+  // Quote token name/symbol
+  const quoteName = (tokenQuote.name || pair.tokenQuoteName || pair.quoteName || pairNameParts[1] || "") as string;
+  const quoteSymbol = (tokenQuote.symbol || pair.tokenQuoteSymbol || pair.quoteSymbol || pairNameParts[1] || quoteName || "") as string;
+
   return {
     pairAddress: (pair.poolId || pair.pairId || "") as string,
     raidenSlug: (pair.slug || "") as string,
     source: "raidenx",
     baseToken: {
       address: (pair.tokenBaseAddress || tokenBase.address || "") as string,
-      name: (tokenBase.name || "Unknown") as string,
-      symbol: (tokenBase.symbol || "???") as string,
+      name: baseName || baseSymbol || "Unknown",
+      symbol: baseSymbol || baseName || "???",
       logoUrl: (adminMeta.logoUrl || tokenBase.logoImageUrl || null) as string | null,
       socials,
     },
     quoteToken: {
       address: (pair.tokenQuoteAddress || tokenQuote.address || "") as string,
-      name: (tokenQuote.name || "Unknown") as string,
-      symbol: (tokenQuote.symbol || "???") as string,
+      name: quoteName || quoteSymbol || "Unknown",
+      symbol: quoteSymbol || quoteName || "???",
       logoUrl: (tokenQuote.logoImageUrl || null) as string | null,
       socials: [],
     },
