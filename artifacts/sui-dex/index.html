@@ -1466,17 +1466,13 @@
             img.alt = 'SUI DEX Screener';
             img.style.objectFit = 'cover';
             img.style.borderRadius = '8px';
-            return true;
           }
         }
-        return false;
       }
-      if (!replaceBrandLogo()) {
-        var observer = new MutationObserver(function () {
-          if (replaceBrandLogo()) observer.disconnect();
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-      }
+      replaceBrandLogo();
+      new MutationObserver(function () {
+        replaceBrandLogo();
+      }).observe(document.body, { childList: true, subtree: true });
     })();
     </script>
   </body>
